@@ -1,48 +1,35 @@
 import SwiftUI
 
 struct AddDeadlineView: View {
-    @EnvironmentObject private var store: DeadlineStore
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var store: DeadlineStore
     @State private var title = ""
-    @State private var category = "Abbonamento"
-    @State private var amount = 0.0
+    @State private var category = "Streaming"
+    @State private var amount = ""
     @State private var dueDate = Date()
     @State private var renewal: RenewalFrequency = .monthly
-    @State private var reminderDays: Set<Int> = [7, 1, 0]
+    @State private var reminder = 3
     @State private var notes = ""
-
+    let categories = ["Streaming", "Casa e utenze", "Telefono e internet", "Assicurazioni", "Salute e palestra", "Software", "Altro"]
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Servizio") {
-                    TextField("Nome del servizio", text: $title)
-                    TextField("Categoria", text: $category)
-                    TextField("Importo", value: $amount, format: .number).keyboardType(.decimalPad)
-                }
-                Section("Scadenza") {
-                    DatePicker("Data", selection: $dueDate)
-                    Picker("Rinnovo", selection: $renewal) { ForEach(RenewalFrequency.allCases) { Text($0.rawValue).tag($0) } }
-                }
-                Section("Promemoria") {
-                    ForEach([30, 14, 7, 3, 1, 0], id: \.self) { day in
-                        Toggle(day == 0 ? "Il giorno stesso" : "\(day) giorni prima", isOn: Binding(get: { reminderDays.contains(day) }, set: { enabled in
-                            if enabled { reminderDays.insert(day) } else { reminderDays.remove(day) }
-                        }))
-                    }
-                }
-                Section("Note") { TextField("Note facoltative", text: $notes, axis: .vertical) }
-            }
-            .navigationTitle("Nuova scadenza")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Annulla") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Salva") {
-                        store.add(Deadline(title: title, category: category, amount: amount, dueDate: dueDate, renewal: renewal, reminderDays: reminderDays.sorted(), notes: notes))
-                        dismiss()
-                    }.disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            ZStack {
+                AppBackground()
+                ScrollView {
+                    VStack(spacing: 16) {
+                        GlassCard { VStack(alignment: .leading, spacing: 14) { Label("Servizio", systemImage: "sparkles").font(.headline).foregroundStyle(.scPrimary); TextField("Es. Netflix, assicurazione auto…", text: $title).font(.title3.bold()); Divider(); Picker("Categoria", selection: $category) { ForEach(categories, id: \.self) { Text($0) } } } }
+                        GlassCard { VStack(spacing: 14) { HStack { Label("Costo", systemImage: "eurosign.circle.fill").font(.headline).foregroundStyle(.scPrimary); Spacer(); TextField("0,00", text: $amount).keyboardType(.decimalPad).multilineTextAlignment(.trailing).font(.title2.bold()) }; Divider(); DatePicker("Prossima scadenza", selection: $dueDate, displayedComponents: .date); Divider(); Picker("Rinnovo", selection: $renewal) { ForEach(RenewalFrequency.allCases) { Text($0.rawValue).tag($0) } } } }
+                        GlassCard { VStack(spacing: 14) { Picker("Ricordami", selection: $reminder) { Text("Il giorno stesso").tag(0); Text("1 giorno prima").tag(1); Text("3 giorni prima").tag(3); Text("7 giorni prima").tag(7); Text("14 giorni prima").tag(14); Text("30 giorni prima").tag(30) }; Divider(); TextField("Note facoltative", text: $notes, axis: .vertical).lineLimit(3...6) } }
+                    }.padding(18)
                 }
             }
+            .navigationTitle("Nuova scadenza").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Annulla") { dismiss() } }; ToolbarItem(placement: .confirmationAction) { Button("Salva") { save() }.bold().disabled(title.trimmingCharacters(in: .whitespaces).isEmpty || Double(amount.replacingOccurrences(of: ",", with: ".")) == nil) } }
         }
+    }
+    private func save() {
+        let value = Double(amount.replacingOccurrences(of: ",", with: ".")) ?? 0
+        store.add(Deadline(title: title, category: category, amount: value, dueDate: dueDate, renewal: renewal, reminderDays: [reminder], notes: notes))
+        dismiss()
     }
 }

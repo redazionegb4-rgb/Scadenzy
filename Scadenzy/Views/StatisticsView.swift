@@ -3,31 +3,49 @@ import Charts
 
 struct StatisticsView: View {
     @EnvironmentObject private var store: DeadlineStore
-
-    var grouped: [(String, Double)] {
-        Dictionary(grouping: store.deadlines, by: \.category)
-            .map { ($0.key, $0.value.reduce(0) { $0 + $1.amount }) }
-            .sorted { $0.1 > $1.1 }
+    private var totals: [(String, Double)] {
+        Dictionary(grouping: store.deadlines.filter(\.isActive), by: \.category).map { key, values in (key, values.reduce(0) { $0 + $1.amount }) }.sorted { $0.1 > $1.1 }
     }
-
+    private var total: Double { totals.reduce(0) { $0 + $1.1 } }
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    Text("Spese per categoria").font(.title2.bold())
-                    Chart(grouped, id: \.0) { item in
-                        SectorMark(angle: .value("Totale", item.1), innerRadius: .ratio(0.58))
-                            .foregroundStyle(by: .value("Categoria", item.0))
-                    }
-                    .frame(height: 280)
-                    ForEach(grouped, id: \.0) { item in
-                        HStack { Text(item.0); Spacer(); Text(item.1.formatted(.currency(code: "EUR"))).bold() }
-                            .padding()
-                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
-                    }
-                }.padding()
-            }
-            .navigationTitle("Statistiche")
+            ZStack {
+                AppBackground()
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 18) {
+                        Text("Analisi").font(.system(size: 32, weight: .bold, design: .rounded))
+                        GlassCard {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("Spese registrate").font(.subheadline).foregroundStyle(.secondary)
+                                Text(total, format: .currency(code: "EUR")).font(.system(size: 38, weight: .bold, design: .rounded))
+                                Text("Distribuzione per categoria").font(.caption).foregroundStyle(.secondary)
+                            }.frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        if totals.isEmpty {
+                            GlassCard { ContentUnavailableView("Dati non disponibili", systemImage: "chart.bar", description: Text("Aggiungi alcune scadenze per visualizzare l'analisi.")) }
+                        } else {
+                            GlassCard {
+                                Chart(totals, id: \.0) { item in
+                                    SectorMark(angle: .value("Importo", item.1), innerRadius: .ratio(0.62), angularInset: 3)
+                                        .foregroundStyle(by: .value("Categoria", item.0)).cornerRadius(5)
+                                }.frame(height: 250).chartLegend(position: .bottom, alignment: .leading)
+                            }
+                            VStack(spacing: 12) {
+                                ForEach(totals, id: \.0) { item in
+                                    GlassCard {
+                                        HStack {
+                                            let style = CategoryStyle.forName(item.0)
+                                            Image(systemName: style.icon).foregroundStyle(.white).frame(width: 42, height: 42).background(LinearGradient(colors: style.colors, startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 14))
+                                            VStack(alignment: .leading) { Text(item.0).font(.headline); Text(total > 0 ? "\(Int(item.1 / total * 100))% del totale" : "0%").font(.caption).foregroundStyle(.secondary) }
+                                            Spacer(); Text(item.1, format: .currency(code: "EUR")).font(.headline)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }.padding(18).padding(.bottom, 110)
+                }
+            }.toolbar(.hidden, for: .navigationBar)
         }
     }
 }
