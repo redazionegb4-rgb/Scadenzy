@@ -13,12 +13,12 @@ struct StatisticsView: View {
                 AppBackground()
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 18) {
-                        Text("Analisi").font(.system(size: 32, weight: .bold, design: .rounded))
+                        Text("Statistiche").font(.system(size: 32, weight: .bold, design: .rounded)).foregroundStyle(.white)
                         GlassCard {
                             VStack(alignment: .leading, spacing: 8) {
-                                Text("Spese registrate").font(.subheadline).foregroundStyle(.secondary)
+                                Text("Spese registrate").font(.subheadline).foregroundStyle(.white.opacity(0.55))
                                 Text(total, format: .currency(code: "EUR")).font(.system(size: 38, weight: .bold, design: .rounded))
-                                Text("Distribuzione per categoria").font(.caption).foregroundStyle(.secondary)
+                                Text("Distribuzione per categoria").font(.caption).foregroundStyle(.white.opacity(0.55))
                             }.frame(maxWidth: .infinity, alignment: .leading)
                         }
                         if totals.isEmpty {
@@ -36,7 +36,7 @@ struct StatisticsView: View {
                                         HStack {
                                             let style = CategoryStyle.forName(item.0)
                                             Image(systemName: style.icon).foregroundStyle(.white).frame(width: 42, height: 42).background(LinearGradient(colors: style.colors, startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 14))
-                                            VStack(alignment: .leading) { Text(item.0).font(.headline); Text(total > 0 ? "\(Int(item.1 / total * 100))% del totale" : "0%").font(.caption).foregroundStyle(.secondary) }
+                                            VStack(alignment: .leading) { Text(item.0).font(.headline); Text(total > 0 ? "\(Int(item.1 / total * 100))% del totale" : "0%").font(.caption).foregroundStyle(.white.opacity(0.55)) }
                                             Spacer(); Text(item.1, format: .currency(code: "EUR")).font(.headline)
                                         }
                                     }

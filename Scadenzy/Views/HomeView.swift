@@ -2,107 +2,43 @@ import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject private var store: DeadlineStore
+    @EnvironmentObject private var prefs: AppPreferences
     @State private var showAdd = false
     private var active: [Deadline] { store.deadlines.filter(\.isActive).sorted { $0.dueDate < $1.dueDate } }
-    private var monthly: Double { active.reduce(0) { result, d in
-        switch d.renewal { case .monthly: result + d.amount; case .quarterly: result + d.amount / 3; case .semiannual: result + d.amount / 6; case .yearly: result + d.amount / 12; case .once: result }
-    }}
-    private var urgent: Int { active.filter { Calendar.current.dateComponents([.day], from: Date(), to: $0.dueDate).day ?? 99 <= 7 }.count }
+    private var monthly: Double { active.reduce(0) { r, d in switch d.renewal { case .monthly: r+d.amount; case .quarterly: r+d.amount/3; case .semiannual: r+d.amount/6; case .yearly: r+d.amount/12; case .once: r } } }
+    private var urgent: [Deadline] { active.filter { let d = Calendar.current.dateComponents([.day], from: Date(), to: $0.dueDate).day ?? 99; return d >= 0 && d <= 30 } }
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                AppBackground()
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 20) {
-                        header
-                        hero
-                        quickStats
-                        upcoming
-                    }.padding(.horizontal, 18).padding(.bottom, 110)
-                }
-            }
-            .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: $showAdd) { AddDeadlineView() }
+            ZStack { AppBackground(); ScrollView(showsIndicators: false) {
+                VStack(spacing: 16) { header; upcomingCard; spendingCard; categoryStrip; todayCard }
+                    .padding(.horizontal, 16).padding(.bottom, 110)
+            }}.toolbar(.hidden, for: .navigationBar).sheet(isPresented: $showAdd) { AddDeadlineView() }
         }
     }
-
     private var header: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("SCADENZY").font(.caption.bold()).tracking(2).foregroundStyle(Color.scPrimary)
-                Text("Le tue scadenze").font(.system(size: 30, weight: .bold, design: .rounded))
-                Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide))).font(.subheadline).foregroundStyle(.secondary)
-            }
-            Spacer()
-            Button { showAdd = true } label: {
-                Image(systemName: "plus").font(.title3.bold()).foregroundStyle(.white).frame(width: 52, height: 52)
-                    .background(LinearGradient(colors: [Color.scPink, Color.scPrimary], startPoint: .topLeading, endPoint: .bottomTrailing), in: Circle())
-                    .shadow(color: Color.scPrimary.opacity(0.35), radius: 14, y: 7)
-            }
-        }.padding(.top, 16)
+        HStack { VStack(alignment: .leading, spacing: 4) { Text("Ciao, \(prefs.profileName) 👋").font(.subheadline).foregroundStyle(.white.opacity(0.75)); Text("Riepilogo").font(.system(size: 32, weight: .bold, design: .rounded)).foregroundStyle(.white) }
+            Spacer(); Button { NotificationService.shared.requestAuthorization() } label: { Image(systemName: "bell.fill").foregroundStyle(.white).frame(width: 46, height: 46).background(.white.opacity(0.08), in: Circle()).overlay(alignment: .topTrailing) { Circle().fill(Color.scPink).frame(width: 10, height: 10).offset(x: -2, y: 3) } }
+        }.padding(.top, 12)
     }
-
-    private var hero: some View {
-        ZStack(alignment: .bottomLeading) {
-            RoundedRectangle(cornerRadius: 34, style: .continuous)
-                .fill(LinearGradient(colors: [Color.scPrimary, Color(red: 0.35, green: 0.10, blue: 0.78), Color.scPink], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(height: 210)
-            Circle().fill(.white.opacity(0.12)).frame(width: 180).offset(x: 230, y: -45)
-            Circle().fill(.white.opacity(0.10)).frame(width: 90).offset(x: 275, y: -115)
-            VStack(alignment: .leading, spacing: 10) {
-                Label("SPESA MEDIA MENSILE", systemImage: "creditcard.fill").font(.caption.bold()).foregroundStyle(.white.opacity(0.80))
-                Text(monthly, format: .currency(code: "EUR")).font(.system(size: 40, weight: .bold, design: .rounded)).foregroundStyle(.white)
-                Text("Hai \(active.count) servizi attivi").foregroundStyle(.white.opacity(0.82))
-                HStack(spacing: 8) {
-                    Image(systemName: urgent > 0 ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
-                    Text(urgent > 0 ? "\(urgent) scadenze entro 7 giorni" : "Nessuna urgenza questa settimana")
-                }.font(.subheadline.bold()).foregroundStyle(.white).padding(.horizontal, 13).padding(.vertical, 9).background(.white.opacity(0.16), in: Capsule())
-            }.padding(24)
-        }.clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous)).shadow(color: Color.scPrimary.opacity(0.30), radius: 24, y: 14)
+    private var upcomingCard: some View {
+        ZStack { LinearGradient(colors: [Color.scPink.opacity(0.92), Color.scPrimary.opacity(0.92)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            VStack(alignment: .leading, spacing: 12) { HStack { VStack(alignment: .leading) { Text("Prossime scadenze").font(.title3.bold()); Text("\(urgent.count) nei prossimi 30 giorni").font(.caption).opacity(0.8) }; Spacer(); NavigationLink("Vedi tutte") { DeadlinesView() }.font(.caption.bold()).padding(.horizontal, 12).padding(.vertical, 7).background(.white.opacity(0.15), in: Capsule()) }
+                if urgent.isEmpty { Text("Nessuna scadenza imminente").font(.subheadline).padding(.vertical, 20) } else { ForEach(urgent.prefix(3)) { MiniDeadlineRow(item: $0) } }
+            }.padding(18).foregroundStyle(.white)
+        }.clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
-
-    private var quickStats: some View {
-        HStack(spacing: 12) {
-            smallStat("In arrivo", value: "\(urgent)", icon: "bell.badge.fill", colors: [Color.scOrange, Color.scPink])
-            smallStat("Annuale", value: active.reduce(0) { $0 + $1.amount }.formatted(.currency(code: "EUR")), icon: "chart.line.uptrend.xyaxis", colors: [Color.scCyan, .blue])
-        }
+    private var spendingCard: some View {
+        ZStack(alignment: .bottomTrailing) { LinearGradient(colors: [Color.scCyan.opacity(0.85), Color.scGreen.opacity(0.92)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            Path { p in p.move(to: CGPoint(x: 20, y: 105)); p.addCurve(to: CGPoint(x: 210, y: 50), control1: CGPoint(x: 75, y: 85), control2: CGPoint(x: 145, y: 30)); p.addCurve(to: CGPoint(x: 335, y: 90), control1: CGPoint(x: 265, y: 70), control2: CGPoint(x: 300, y: 65)) }.stroke(.white.opacity(0.45), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            VStack(alignment: .leading, spacing: 5) { Text("Spesa mensile").font(.headline); Text(Date.now.formatted(.dateTime.month(.wide).year())).font(.caption).opacity(0.8); Text(monthly, format: .currency(code: prefs.currency)).font(.system(size: 34, weight: .bold, design: .rounded)); Text("Tieni sotto controllo tutti i rinnovi").font(.caption).opacity(0.8) }.frame(maxWidth: .infinity, alignment: .leading).padding(18).foregroundStyle(.white)
+        }.frame(height: 155).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
-    private func smallStat(_ title: String, value: String, icon: String, colors: [Color]) -> some View {
-        GlassCard {
-            VStack(alignment: .leading, spacing: 10) {
-                Image(systemName: icon).foregroundStyle(.white).frame(width: 38, height: 38).background(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 12))
-                Text(value).font(.title2.bold()).lineLimit(1).minimumScaleFactor(0.7)
-                Text(title).font(.caption).foregroundStyle(.secondary)
-            }.frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private var upcoming: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack { Text("Prossime scadenze").font(.title3.bold()); Spacer(); NavigationLink("Vedi tutte") { DeadlinesView() }.font(.subheadline.bold()).foregroundStyle(Color.scPrimary) }
-            if active.isEmpty {
-                GlassCard { VStack(spacing: 12) { Image(systemName: "calendar.badge.plus").font(.system(size: 34)).foregroundStyle(Color.scPrimary); Text("Nessuna scadenza").font(.headline); Text("Aggiungi il primo servizio e non dimenticare più nessun pagamento.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center) }.frame(maxWidth: .infinity).padding(.vertical, 16) }
-            } else {
-                ForEach(active.prefix(4)) { item in DeadlineRow(item: item) }
-            }
-        }
-    }
+    private var categoryStrip: some View { HStack(spacing: 8) { ForEach(Array(prefs.categories.prefix(4)), id: \.self) { name in let s = CategoryStyle.forName(name); VStack(spacing: 7) { Image(systemName: s.icon).foregroundStyle(.white).frame(width: 42, height: 42).background(LinearGradient(colors: s.colors, startPoint: .topLeading, endPoint: .bottomTrailing), in: Circle()); Text(name).font(.caption2).foregroundStyle(.white).lineLimit(1) }.frame(maxWidth: .infinity) } }.padding(14).background(Color.scSurface2.opacity(0.95), in: RoundedRectangle(cornerRadius: 22)) }
+    private var todayCard: some View { GlassCard { HStack { Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Color.scGreen); VStack(alignment: .leading) { Text("Promemoria oggi").font(.headline).foregroundStyle(.white); Text(active.contains { Calendar.current.isDateInToday($0.dueDate) } ? "Hai una scadenza oggi" : "Nessuna scadenza oggi").font(.subheadline).foregroundStyle(.white.opacity(0.6)) }; Spacer(); Button { showAdd = true } label: { Image(systemName: "plus").foregroundStyle(.white).frame(width: 38, height: 38).background(Color.scPrimary, in: Circle()) } } } }
 }
 
-struct DeadlineRow: View {
-    let item: Deadline
-    private var style: CategoryStyle { .forName(item.category) }
-    private var days: Int { Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: Date()), to: Calendar.current.startOfDay(for: item.dueDate)).day ?? 0 }
-    var body: some View {
-        GlassCard {
-            HStack(spacing: 14) {
-                Image(systemName: style.icon).font(.title3.bold()).foregroundStyle(.white).frame(width: 50, height: 50)
-                    .background(LinearGradient(colors: style.colors, startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-                VStack(alignment: .leading, spacing: 4) { Text(item.title).font(.headline); Text(item.category).font(.caption).foregroundStyle(.secondary); Text(item.dueDate.formatted(date: .abbreviated, time: .omitted)).font(.caption.bold()).foregroundStyle(days <= 3 ? .red : Color.scPrimary) }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 5) { Text(item.amount, format: .currency(code: item.currencyCode)).font(.headline); Text(days < 0 ? "Scaduta" : days == 0 ? "Oggi" : "tra \(days) gg").font(.caption.bold()).padding(.horizontal, 9).padding(.vertical, 5).background((days <= 3 ? Color.red : Color.scPrimary).opacity(0.10), in: Capsule()).foregroundStyle(days <= 3 ? .red : Color.scPrimary) }
-            }
-        }
-    }
-}
+struct MiniDeadlineRow: View { let item: Deadline; var body: some View { HStack(spacing: 10) { let s = CategoryStyle.forName(item.category); Image(systemName: s.icon).frame(width: 34, height: 34).background(.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 10)); VStack(alignment: .leading, spacing: 2) { Text(item.title).font(.subheadline.bold()); Text(item.dueDate.formatted(date: .abbreviated, time: .omitted)).font(.caption).opacity(0.75) }; Spacer(); Text(item.amount, format: .currency(code: item.currencyCode)).font(.subheadline.bold()) } } }
+
+struct DeadlineRow: View { let item: Deadline; private var style: CategoryStyle { .forName(item.category) }; private var days: Int { Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: Date()), to: Calendar.current.startOfDay(for: item.dueDate)).day ?? 0 }
+    var body: some View { GlassCard { HStack(spacing: 12) { Image(systemName: style.icon).font(.title3).foregroundStyle(.white).frame(width: 46, height: 46).background(LinearGradient(colors: style.colors, startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 14)); VStack(alignment: .leading, spacing: 3) { Text(item.title).font(.headline).foregroundStyle(.white); Text(item.dueDate.formatted(date: .abbreviated, time: .omitted)).font(.caption).foregroundStyle(.white.opacity(0.55)) }; Spacer(); VStack(alignment: .trailing, spacing: 3) { Text(item.amount, format: .currency(code: item.currencyCode)).font(.headline).foregroundStyle(.white); Text(days < 0 ? "Scaduta" : days == 0 ? "Oggi" : "tra \(days) giorni").font(.caption.bold()).foregroundStyle(days <= 3 ? Color.scPink : Color.scCyan) } } } }
