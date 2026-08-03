@@ -111,7 +111,16 @@ struct SettingsView: View {
                 }
                 Button("Annulla", role: .cancel) {}
             }
-            .sheet(item: $exportURL) { url in ActivityView(items: [url]) }
+            .sheet(isPresented: Binding(
+                get: { exportURL != nil },
+                set: { isPresented in
+                    if !isPresented { exportURL = nil }
+                }
+            )) {
+                if let url = exportURL {
+                    ActivityView(items: [url])
+                }
+            }
         }
     }
 
