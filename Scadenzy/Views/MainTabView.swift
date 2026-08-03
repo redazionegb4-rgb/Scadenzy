@@ -35,12 +35,12 @@ struct CategoryStyle {
     let colors: [Color]
     static func forName(_ value: String) -> CategoryStyle {
         switch value.lowercased() {
-        case let x where x.contains("stream"): return .init(icon: "play.tv.fill", colors: [.scPink, .scPrimary])
-        case let x where x.contains("casa") || x.contains("uten"): return .init(icon: "house.fill", colors: [.scCyan, .blue])
-        case let x where x.contains("telefon") || x.contains("internet"): return .init(icon: "wifi", colors: [.blue, .scPrimary])
-        case let x where x.contains("assic"): return .init(icon: "shield.fill", colors: [.scOrange, .red])
+        case let x where x.contains("stream"): return .init(icon: "play.tv.fill", colors: [Color.scPink, Color.scPrimary])
+        case let x where x.contains("casa") || x.contains("uten"): return .init(icon: "house.fill", colors: [Color.scCyan, .blue])
+        case let x where x.contains("telefon") || x.contains("internet"): return .init(icon: "wifi", colors: [.blue, Color.scPrimary])
+        case let x where x.contains("assic"): return .init(icon: "shield.fill", colors: [Color.scOrange, .red])
         case let x where x.contains("salute") || x.contains("palestra"): return .init(icon: "heart.fill", colors: [.pink, .red])
-        default: return .init(icon: "sparkles", colors: [.scPrimary, .scCyan])
+        default: return .init(icon: "sparkles", colors: [Color.scPrimary, Color.scCyan])
         }
     }
 }
@@ -61,6 +61,6 @@ struct MainTabView: View {
             StatisticsView().tabItem { Label("Analisi", systemImage: "chart.bar.fill") }
             SettingsView().tabItem { Label("Impostazioni", systemImage: "gearshape.fill") }
         }
-        .tint(.scPrimary)
+        .tint(Color.scPrimary)
     }
 }

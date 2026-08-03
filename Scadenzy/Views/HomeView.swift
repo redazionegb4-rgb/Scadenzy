@@ -30,14 +30,14 @@ struct HomeView: View {
     private var header: some View {
         HStack {
             VStack(alignment: .leading, spacing: 3) {
-                Text("SCADENZY").font(.caption.bold()).tracking(2).foregroundStyle(.scPrimary)
+                Text("SCADENZY").font(.caption.bold()).tracking(2).foregroundStyle(Color.scPrimary)
                 Text("Le tue scadenze").font(.system(size: 30, weight: .bold, design: .rounded))
                 Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide))).font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer()
             Button { showAdd = true } label: {
                 Image(systemName: "plus").font(.title3.bold()).foregroundStyle(.white).frame(width: 52, height: 52)
-                    .background(LinearGradient(colors: [.scPink, .scPrimary], startPoint: .topLeading, endPoint: .bottomTrailing), in: Circle())
+                    .background(LinearGradient(colors: [Color.scPink, Color.scPrimary], startPoint: .topLeading, endPoint: .bottomTrailing), in: Circle())
                     .shadow(color: Color.scPrimary.opacity(0.35), radius: 14, y: 7)
             }
         }.padding(.top, 16)
@@ -46,7 +46,7 @@ struct HomeView: View {
     private var hero: some View {
         ZStack(alignment: .bottomLeading) {
             RoundedRectangle(cornerRadius: 34, style: .continuous)
-                .fill(LinearGradient(colors: [.scPrimary, Color(red: 0.35, green: 0.10, blue: 0.78), .scPink], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .fill(LinearGradient(colors: [Color.scPrimary, Color(red: 0.35, green: 0.10, blue: 0.78), Color.scPink], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .frame(height: 210)
             Circle().fill(.white.opacity(0.12)).frame(width: 180).offset(x: 230, y: -45)
             Circle().fill(.white.opacity(0.10)).frame(width: 90).offset(x: 275, y: -115)
@@ -64,8 +64,8 @@ struct HomeView: View {
 
     private var quickStats: some View {
         HStack(spacing: 12) {
-            smallStat("In arrivo", value: "\(urgent)", icon: "bell.badge.fill", colors: [.scOrange, .scPink])
-            smallStat("Annuale", value: active.reduce(0) { $0 + $1.amount }, icon: "chart.line.uptrend.xyaxis", colors: [.scCyan, .blue])
+            smallStat("In arrivo", value: "\(urgent)", icon: "bell.badge.fill", colors: [Color.scOrange, Color.scPink])
+            smallStat("Annuale", value: active.reduce(0) { $0 + $1.amount }.formatted(.currency(code: "EUR")), icon: "chart.line.uptrend.xyaxis", colors: [Color.scCyan, .blue])
         }
     }
     private func smallStat(_ title: String, value: String, icon: String, colors: [Color]) -> some View {
@@ -80,9 +80,9 @@ struct HomeView: View {
 
     private var upcoming: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack { Text("Prossime scadenze").font(.title3.bold()); Spacer(); NavigationLink("Vedi tutte") { DeadlinesView() }.font(.subheadline.bold()).foregroundStyle(.scPrimary) }
+            HStack { Text("Prossime scadenze").font(.title3.bold()); Spacer(); NavigationLink("Vedi tutte") { DeadlinesView() }.font(.subheadline.bold()).foregroundStyle(Color.scPrimary) }
             if active.isEmpty {
-                GlassCard { VStack(spacing: 12) { Image(systemName: "calendar.badge.plus").font(.system(size: 34)).foregroundStyle(.scPrimary); Text("Nessuna scadenza").font(.headline); Text("Aggiungi il primo servizio e non dimenticare più nessun pagamento.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center) }.frame(maxWidth: .infinity).padding(.vertical, 16) }
+                GlassCard { VStack(spacing: 12) { Image(systemName: "calendar.badge.plus").font(.system(size: 34)).foregroundStyle(Color.scPrimary); Text("Nessuna scadenza").font(.headline); Text("Aggiungi il primo servizio e non dimenticare più nessun pagamento.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center) }.frame(maxWidth: .infinity).padding(.vertical, 16) }
             } else {
                 ForEach(active.prefix(4)) { item in DeadlineRow(item: item) }
             }
@@ -99,9 +99,9 @@ struct DeadlineRow: View {
             HStack(spacing: 14) {
                 Image(systemName: style.icon).font(.title3.bold()).foregroundStyle(.white).frame(width: 50, height: 50)
                     .background(LinearGradient(colors: style.colors, startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-                VStack(alignment: .leading, spacing: 4) { Text(item.title).font(.headline); Text(item.category).font(.caption).foregroundStyle(.secondary); Text(item.dueDate.formatted(date: .abbreviated, time: .omitted)).font(.caption.bold()).foregroundStyle(days <= 3 ? .red : .scPrimary) }
+                VStack(alignment: .leading, spacing: 4) { Text(item.title).font(.headline); Text(item.category).font(.caption).foregroundStyle(.secondary); Text(item.dueDate.formatted(date: .abbreviated, time: .omitted)).font(.caption.bold()).foregroundStyle(days <= 3 ? .red : Color.scPrimary) }
                 Spacer()
-                VStack(alignment: .trailing, spacing: 5) { Text(item.amount, format: .currency(code: item.currencyCode)).font(.headline); Text(days < 0 ? "Scaduta" : days == 0 ? "Oggi" : "tra \(days) gg").font(.caption.bold()).padding(.horizontal, 9).padding(.vertical, 5).background((days <= 3 ? Color.red : .scPrimary).opacity(0.10), in: Capsule()).foregroundStyle(days <= 3 ? .red : .scPrimary) }
+                VStack(alignment: .trailing, spacing: 5) { Text(item.amount, format: .currency(code: item.currencyCode)).font(.headline); Text(days < 0 ? "Scaduta" : days == 0 ? "Oggi" : "tra \(days) gg").font(.caption.bold()).padding(.horizontal, 9).padding(.vertical, 5).background((days <= 3 ? Color.red : Color.scPrimary).opacity(0.10), in: Capsule()).foregroundStyle(days <= 3 ? .red : Color.scPrimary) }
             }
         }
     }
